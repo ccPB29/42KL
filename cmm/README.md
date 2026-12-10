@@ -1,14 +1,11 @@
-echo 'export UV_PROJECT_ENVIRONMENT=/var/tmp/luli2/cmm-venv' >> ~/.zshrc
-echo 'export UV_CACHE_DIR=/var/tmp/luli2/uv-cache' >> ~/.zshrc
-echo 'export HF_HOME=/var/tmp/luli2/huggingface' >> ~/.zshrc
+export UV_PROJECT_ENVIRONMENT="/var/tmp/$(id -un)/cmm-venv"
+export UV_CACHE_DIR="/var/tmp/$(id -un)/uv-cache"
+export HF_HOME="/var/tmp/$(id -un)/huggingface"
 
-source ~/.zshrc
+mkdir -p "$UV_PROJECT_ENVIRONMENT" "$UV_CACHE_DIR" "$HF_HOME"
 
-mkdir -p /var/tmp/luli2/cmm-venv /var/tmp/luli2/uv-cache
-export UV_PROJECT_ENVIRONMENT=/var/tmp/luli2/cmm-venv
-export UV_CACHE_DIR=/var/tmp/luli2/uv-cache
 uv sync
 
-du -sh /var/tmp/luli2/cmm-venv
-du -sh /var/tmp/luli2/uv-cache
-du -sh /var/tmp/luli2/huggingface
+du -sh "$UV_PROJECT_ENVIRONMENT"
+du -sh "$UV_CACHE_DIR"
+du -sh "$HF_HOME"

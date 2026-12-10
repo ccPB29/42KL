@@ -1,24 +1,31 @@
-from llm_sdk import Small_LLM_Model
+import argparse
+from .loader import load_json
 
-model = Small_LLM_Model()
 
-prompt = """
-Available function:
-fn_add_numbers(a: number, b: number)
-Description: Add two numbers together.
+def main() -> None:
+    parser = argparse.ArgumentParser()
 
-User: What is the sum of 2 and 3?
+    parser.add_argument(
+        "--functions_definition",
+        default="data/input/functions_definition.json"
+    )
+    parser.add_argument(
+        "--input",
+        default="data/input/function_calling_tests.json"
+    )
+    parser.add_argument(
+        "--output",
+        default="data/output/function_calling_results.json"
+    )
 
-Return the function name and parameters as JSON:
-"""
+    args = parser.parse_args()
 
-input_ids = model.encode(prompt)[0].tolist()
+    functions = load_json(args.functions_definition)
+    prompts = load_json(args.input)
 
-for _ in range(40):
-    logits = model.get_logits_from_input_ids(input_ids)
-    next_token_id = logits.index(max(logits))
-    input_ids.append(next_token_id)
+    print(functions)
+    print(prompts)
 
-#next_token = model.decode([next_token_id])
 
-print(model.decode(input_ids))
+if __name__ == "__main__":
+    main()
