@@ -5,6 +5,7 @@ from .loader import load_prompts, load_functions
 from llm_sdk import Small_LLM_Model
 from .engine import build_prompt, generate
 from .decoder import load_token_bytes
+from pathlib import Path
 
 
 
@@ -45,14 +46,25 @@ def main() -> None:
         print(f"Model loading failed: {e}")
         return
 
-    # text = build_prompt(prompts[0].prompt, functions)
     # result = generate(model, text)
     # print(result)
 
     token_bytes = load_token_bytes(model)
 
-    print(token_bytes[1])
-    print(token_bytes[1].decode("utf-8"))
+    results = []
+    for i in prompts:
+        text = build_prompt(i.prompt, functions)
+        result = generate(model, text, token_bytes, functions)
+        print(result)
+
+        obj = json.loads(result)
+        obj["prompt"] = i.prompt
+        results.append(obj)
+
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+
+    with open(args.output, "w", encoding="utf-8") as f:
+        json.dump(results, f, indent=2, ensure_ascii=False)
 
 
 if __name__ == "__main__":
