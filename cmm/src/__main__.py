@@ -58,8 +58,7 @@ def main() -> None:
         print(result)
 
         obj = json.loads(result)
-        obj["prompt"] = i.prompt
-        results.append(obj)
+        results.append({"prompt": i.prompt, **obj})
 
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
 

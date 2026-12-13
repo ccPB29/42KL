@@ -37,6 +37,8 @@ class Small_LLM_Model:
         trust_remote_code: bool = True,
     ) -> None:
         self._model_name = model_name
+        self._cached_ids = []
+        self._kv_cache = None
 
         # Auto-select device with priority: mps > cuda > cpu
         if device is None:
@@ -87,14 +89,42 @@ class Small_LLM_Model:
         return self._tokenizer.decode(ids, skip_special_tokens=True)
 
 
+    # def get_logits_from_input_ids(self, input_ids: list[int]) -> list[float]:
+    #     """
+    #     Given a list of input token ids, return the raw logits (no softmax) for the next token.
+    #     """
+    #     input_tensor = torch.tensor([input_ids], device=self._device, dtype=torch.long)
+    #     with torch.no_grad():
+    #         out = self._model(input_ids=input_tensor)
+    #     # Get logits for the last token in the sequence for the batch (batch size 1)
+    #     logits = out.logits[0, -1].tolist()
+    #     return [float(x) for x in logits]
+
     def get_logits_from_input_ids(self, input_ids: list[int]) -> list[float]:
-        """
-        Given a list of input token ids, return the raw logits (no softmax) for the next token.
-        """
-        input_tensor = torch.tensor([input_ids], device=self._device, dtype=torch.long)
+        if (
+            self._kv_cache is not None
+            and len(input_ids) > len(self._cached_ids)
+            and input_ids[:len(self._cached_ids)] == self._cached_ids
+        ):
+            new_ids = input_ids[len(self._cached_ids):]
+        else:
+            self._kv_cache = None
+            new_ids = input_ids
+
+        input_tensor = torch.tensor(
+            [new_ids], device=self._device, dtype=torch.long
+        )
+
         with torch.no_grad():
-            out = self._model(input_ids=input_tensor)
-        # Get logits for the last token in the sequence for the batch (batch size 1)
+            out = self._model(
+                input_ids=input_tensor,
+                past_key_values=self._kv_cache,
+                use_cache=True
+            )
+
+        self._kv_cache = out.past_key_values
+        self._cached_ids = input_ids.copy()
+
         logits = out.logits[0, -1].tolist()
         return [float(x) for x in logits]
 

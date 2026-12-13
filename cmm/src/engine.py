@@ -3,6 +3,7 @@ from .models import FunctionDefinition
 from llm_sdk import Small_LLM_Model
 from .decoder import mask_logits, is_number_with_suffix_prefix, is_string_with_suffix_prefix, is_valid_string
 from typing import Callable
+from time import perf_counter
 
 
 def build_prompt(
@@ -134,6 +135,47 @@ def generate(
     return current.decode("utf-8")
 
 
+# def generate_segment(
+#     model: Small_LLM_Model,
+#     ids: list[int],
+#     token_bytes: dict[int, bytes],
+#     is_valid: Callable[[bytes], bool],
+#     is_complete: Callable[[bytes], bool],
+#     max_tokens: int = 128
+# ) -> bytes:
+#     """Generate a constrained segment."""
+#     current = b""
+
+#     for _ in range(max_tokens):
+#         logits = model.get_logits_from_input_ids(ids)
+
+#         # top = sorted(
+#         #     range(len(logits)),
+#         #     key=lambda i: logits[i],
+#         #     reverse=True
+#         # )[:5]
+
+#         # for i in top:
+#         #     print(token_bytes.get(i), logits[i])
+
+#         mask_logits(logits, current, token_bytes, is_valid)
+
+#         next_id = max(range(len(logits)), key=lambda i: logits[i])
+
+#         if logits[next_id] == float("-inf"):
+#             raise ValueError("No valid tokens available")
+
+#         ids.append(next_id)
+#         current += token_bytes[next_id]
+
+#         # print(current, flush=True)
+
+#         if is_complete(current):
+#             return current
+
+#     raise ValueError("Generation limit exceeded")
+
+
 def generate_segment(
     model: Small_LLM_Model,
     ids: list[int],
@@ -146,28 +188,29 @@ def generate_segment(
     current = b""
 
     for _ in range(max_tokens):
+        t0 = perf_counter()
+
         logits = model.get_logits_from_input_ids(ids)
-
-        # top = sorted(
-        #     range(len(logits)),
-        #     key=lambda i: logits[i],
-        #     reverse=True
-        # )[:5]
-
-        # for i in top:
-        #     print(token_bytes.get(i), logits[i])
+        t1 = perf_counter()
 
         mask_logits(logits, current, token_bytes, is_valid)
+        t2 = perf_counter()
 
         next_id = max(range(len(logits)), key=lambda i: logits[i])
+        t3 = perf_counter()
+
+        print(
+            f"Model: {t1-t0:.3f}s | "
+            f"Mask: {t2-t1:.3f}s | "
+            f"Select: {t3-t2:.3f}s",
+            flush=True
+        )
 
         if logits[next_id] == float("-inf"):
             raise ValueError("No valid tokens available")
 
         ids.append(next_id)
         current += token_bytes[next_id]
-
-        # print(current, flush=True)
 
         if is_complete(current):
             return current
